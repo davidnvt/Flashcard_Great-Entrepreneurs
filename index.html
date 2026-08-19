@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Vocabulary Ledger · Business & Charity</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap');
+
+        :root {
+            --ledger: #16342a;
+            --ledger-deep: #0f241c;
+            --paper: #f4efe1;
+            --paper-shadow: #e3dcc7;
+            --ink: #1d2f2a;
+            --gold: #c9a227;
+            --gold-soft: #e3c766;
+            --red-stamp: #8a3b2f;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+        html,
+        body {
+            height: 100%;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background:
+                radial-gradient(ellipse at top, #1f4a3b 0%, var(--ledger) 55%, var(--ledger-deep) 100%);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 16px;
+            color: var(--paper);
+        }
+
+        .deck-wrap {
+            width: 100%;
+            max-width: 520px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .deck-header {
+            text-align: center;
+        }
+        .deck-header .eyebrow {
+            font-family: 'IBM Plex Mono', monospace;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            font-size: 11px;
+            color: var(--gold-soft);
+            opacity: .85;
+        }
+        .deck-header h1 {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            font-size: 28px;
+            margin: 6px 0 0;
+            color: var(--paper);
+        }
+
+        .stage {
+            position: relative;
+            width: 100%;
+            height: 340px;
+            perspective: 1600px;
+        }
+
+        .stack-deco {
+            position: absolute;
+            inset: 0;
+            border-radius: 14px;
+            background: var(--paper-shadow);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
+        }
+        .stack-deco.d1 {
+            transform: rotate(-4deg) translateY(6px);
+            opacity: .55;
+        }
+        .stack-deco.d2 {
+            transform: rotate(3deg) translateY(10px);
+            opacity: .35;
+        }
+
+        .card {
+            position: absolute;
+            inset: 0;
+            border-radius: 14px;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform .55s cubic-bezier(.2, .8, .2, 1);
+        }
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .face {
+            position: absolute;
+            inset: 0;
+            border-radius: 14px;
+            backface-visibility: hidden;
+            background: var(--paper);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, .4);
+            padding: 26px 28px;
+            display: flex;
+            flex-direction: column;
+            background-image:
+                repeating-linear-gradient(180deg, transparent, transparent 27px, rgba(29, 47, 42, .06) 28px);
+        }
+        .face::before {
+            content: "";
+            position: absolute;
+            left: 46px;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: rgba(138, 59, 47, .25);
+        }
+
+        .face-back {
+            transform: rotateY(180deg);
+        }
+
+        .card-index {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            color: var(--ink);
+            opacity: .55;
+            letter-spacing: .08em;
+        }
+
+        .pos-stamp {
+            position: absolute;
+            top: 20px;
+            right: 22px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--red-stamp);
+            border: 1.5px solid var(--red-stamp);
+            border-radius: 999px;
+            padding: 3px 10px;
+            transform: rotate(6deg);
+            opacity: .85;
+        }
+
+        .front-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 10px;
+            padding-left: 20px;
+        }
+
+        .headword {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            font-size: 36px;
+            color: var(--ink);
+            line-height: 1.1;
+        }
+        .ipa {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 16px;
+            color: var(--red-stamp);
+            letter-spacing: .02em;
+        }
+        .flip-hint {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10px;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--ink);
+            opacity: .4;
+            text-align: center;
+            margin-top: 6px;
+        }
+
+        .back-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 10px;
+            padding-left: 20px;
+            overflow: auto;
+        }
+        .meaning-vi {
+            font-family: 'Playfair Display', serif;
+            font-weight: 600;
+            font-size: 20px;
+            color: var(--ink);
+        }
+        .example {
+            font-size: 14px;
+            color: var(--ink);
+            opacity: .85;
+            line-height: 1.5;
+            font-style: italic;
+            border-left: 2px solid var(--gold);
+            padding-left: 10px;
+        }
+        .example-vi {
+            font-size: 13px;
+            color: var(--ink);
+            opacity: .65;
+            line-height: 1.5;
+            font-style: normal;
+            border-left: 2px solid var(--gold);
+            padding-left: 10px;
+            margin-top: -6px;
+        }
+        .word-again {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            color: var(--ink);
+            opacity: .5;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+        }
+        .nav-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 1px solid rgba(244, 239, 225, .35);
+            background: rgba(244, 239, 225, .08);
+            color: var(--paper);
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background .2s, transform .15s;
+        }
+        .nav-btn:hover {
+            background: rgba(244, 239, 225, .18);
+        }
+        .nav-btn:active {
+            transform: scale(.92);
+        }
+
+        .progress {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            color: var(--gold-soft);
+            letter-spacing: .08em;
+            min-width: 64px;
+            text-align: center;
+        }
+
+        .dots {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 340px;
+        }
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: rgba(244, 239, 225, .25);
+            cursor: pointer;
+            transition: background .2s, transform .2s;
+        }
+        .dot.active {
+            background: var(--gold);
+            transform: scale(1.3);
+        }
+
+        @media (max-width:420px) {
+            .stage {
+                height: 300px;
+            }
+            .headword {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="deck-wrap">
+        <div class="deck-header">
+            <div class="eyebrow">Sổ tay từ vựng · Business &amp; Charity</div>
+            <h1>Vocabulary Ledger</h1>
+        </div>
+
+        <div class="stage">
+            <div class="stack-deco d2"></div>
+            <div class="stack-deco d1"></div>
+            <div class="card" id="card">
+                <div class="face face-front">
+                    <div class="card-index" id="idxFront"></div>
+                    <div class="pos-stamp" id="posFront"></div>
+                    <div class="front-main">
+                        <div class="headword" id="wordFront"></div>
+                        <div class="ipa" id="ipaFront"></div>
+                    </div>
+                    <div class="flip-hint">chạm để xem nghĩa</div>
+                </div>
+                <div class="face face-back">
+                    <div class="card-index" id="idxBack"></div>
+                    <div class="pos-stamp" id="posBack"></div>
+                    <div class="back-main">
+                        <div class="word-again" id="wordBack"></div>
+                        <div class="meaning-vi" id="meaningBack"></div>
+                        <div class="example" id="exampleBack"></div>
+                        <div class="example-vi" id="exampleViBack"></div>
+                    </div>
+                    <div class="flip-hint">chạm để quay lại</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="nav-btn" id="prevBtn">&#8592;</div>
+            <div class="progress" id="progress"></div>
+            <div class="nav-btn" id="nextBtn">&#8594;</div>
+        </div>
+
+        <div class="dots" id="dots"></div>
+    </div>
+
+    <script>
+        const data = [{
+            word: "Entrepreneur",
+            pos: "n",
+            ipa: "/ˌɒn.trə.prəˈnɜːr/",
+            vi: "Doanh nhân, người khởi nghiệp",
+            ex: "She became a successful entrepreneur at 25.",
+            exVi: "Cô ấy trở thành một doanh nhân thành đạt ở tuổi 25."
+        }, {
+            word: "Wealthy",
+            pos: "adj",
+            ipa: "/ˈwelθi/",
+            vi: "Giàu có",
+            ex: "He comes from a wealthy family.",
+            exVi: "Anh ấy xuất thân từ một gia đình giàu có."
+        }, {
+            word: "Career",
+            pos: "n",
+            ipa: "/kəˈrɪər/",
+            vi: "Sự nghiệp",
+            ex: "She started her career as a teacher.",
+            exVi: "Cô ấy bắt đầu sự nghiệp với vai trò giáo viên."
+        }, {
+            word: "Owner",
+            pos: "n",
+            ipa: "/ˈəʊnər/",
+            vi: "Chủ sở hữu",
+            ex: "He is the owner of this restaurant.",
+            exVi: "Anh ấy là chủ sở hữu của nhà hàng này."
+        }, {
+            word: "Generous",
+            pos: "adj",
+            ipa: "/ˈdʒenərəs/",
+            vi: "Hào phóng, rộng lượng",
+            ex: "She is very generous to charities.",
+            exVi: "Cô ấy rất hào phóng với các tổ chức từ thiện."
+        }, {
+            word: "Contribution",
+            pos: "n",
+            ipa: "/ˌkɒntrɪˈbjuːʃən/",
+            vi: "Sự đóng góp",
+            ex: "His contribution to the project was huge.",
+            exVi: "Đóng góp của anh ấy cho dự án là rất lớn."
+        }, {
+            word: "Estimate",
+            pos: "v",
+            ipa: "/ˈestɪmeɪt/",
+            vi: "Ước tính",
+            ex: "We estimate the cost to be around $500.",
+            exVi: "Chúng tôi ước tính chi phí vào khoảng 500 đô la."
+        }, {
+            word: "Donate",
+            pos: "v",
+            ipa: "/dəʊˈneɪt/",
+            vi: "Quyên góp, tặng",
+            ex: "They donated money to the flood victims.",
+            exVi: "Họ đã quyên góp tiền cho các nạn nhân lũ lụt."
+        }, {
+            word: "Charity",
+            pos: "n",
+            ipa: "/ˈtʃærəti/",
+            vi: "Tổ chức từ thiện",
+            ex: "He works for a local charity.",
+            exVi: "Anh ấy làm việc cho một tổ chức từ thiện địa phương."
+        }, {
+            word: "Division",
+            pos: "n",
+            ipa: "/dɪˈvɪʒən/",
+            vi: "Sự phân chia, bộ phận",
+            ex: "She works in the marketing division.",
+            exVi: "Cô ấy làm việc ở bộ phận marketing."
+        }, {
+            word: "Manufacture",
+            pos: "v",
+            ipa: "/ˌmæn.jəˈfæk.tʃər/",
+            vi: "Sản xuất",
+            ex: "They manufacture cars in this factory.",
+            exVi: "Họ sản xuất ô tô trong nhà máy này."
+        }, {
+            word: "Automobile",
+            pos: "n",
+            ipa: "/ˈɔː.tə.mə.biːl/",
+            vi: "Xe ô tô",
+            ex: "The automobile industry is growing.",
+            exVi: "Ngành công nghiệp ô tô đang phát triển."
+        }, {
+            word: "Afford",
+            pos: "v",
+            ipa: "/əˈfɔːrd/",
+            vi: "Có đủ khả năng (chi trả)",
+            ex: "I can't afford a new car.",
+            exVi: "Tôi không đủ khả năng mua xe mới."
+        }, {
+            word: "The masses",
+            pos: "n",
+            ipa: "/ðə ˈmæs.ɪz/",
+            vi: "Quần chúng, số đông",
+            ex: "The masses are affected by inflation.",
+            exVi: "Quần chúng bị ảnh hưởng bởi lạm phát."
+        }, {
+            word: "Employee",
+            pos: "n",
+            ipa: "/ɪmˈplɔɪ.iː/",
+            vi: "Nhân viên",
+            ex: "He is a dedicated employee.",
+            exVi: "Anh ấy là một nhân viên tận tụy."
+        }, {
+            word: "Employer",
+            pos: "n",
+            ipa: "/ɪmˈplɔɪ.ər/",
+            vi: "Người sử dụng lao động",
+            ex: "The employer offers good benefits.",
+            exVi: "Người sử dụng lao động cung cấp các phúc lợi tốt."
+        }, {
+            word: "Specific",
+            pos: "adj",
+            ipa: "/spəˈsɪf.ɪk/",
+            vi: "Cụ thể, riêng biệt",
+            ex: "Please provide specific details.",
+            exVi: "Vui lòng cung cấp chi tiết cụ thể."
+        }, {
+            word: "Addition",
+            pos: "n",
+            ipa: "/əˈdɪʃ.ən/",
+            vi: "Sự thêm vào, phần thêm",
+            ex: "In addition to salary, they get bonuses.",
+            exVi: "Ngoài lương, họ còn được thưởng."
+        }, {
+            word: "Cosmetics",
+            pos: "n",
+            ipa: "/kɒzˈmet.ɪks/",
+            vi: "Mỹ phẩm",
+            ex: "She works in the cosmetics industry.",
+            exVi: "Cô ấy làm việc trong ngành mỹ phẩm."
+        }, {
+            word: "Innovative",
+            pos: "adj",
+            ipa: "/ˈɪn.ə.və.tɪv/",
+            vi: "Sáng tạo, đổi mới",
+            ex: "They have an innovative approach.",
+            exVi: "Họ có một cách tiếp cận sáng tạo."
+        }, {
+            word: "Fortune",
+            pos: "n",
+            ipa: "/ˈfɔː.tʃuːn/",
+            vi: "Của cải, vận may",
+            ex: "He made a fortune in real estate.",
+            exVi: "Anh ấy đã tạo ra khối tài sản lớn từ bất động sản."
+        }, {
+            word: "Revolution",
+            pos: "n",
+            ipa: "/ˌrev.əˈluː.ʃən/",
+            vi: "Cuộc cách mạng",
+            ex: "The digital revolution changed everything.",
+            exVi: "Cuộc cách mạng kỹ thuật số đã thay đổi mọi thứ."
+        }, {
+            word: "Revolutionize",
+            pos: "v",
+            ipa: "/ˌrev.əˈluː.ʃən.aɪz/",
+            vi: "Cách mạng hóa",
+            ex: "The internet revolutionized communication.",
+            exVi: "Internet đã cách mạng hóa truyền thông."
+        }, {
+            word: "Establish",
+            pos: "v",
+            ipa: "/ɪˈstæb.lɪʃ/",
+            vi: "Thành lập, thiết lập",
+            ex: "They established a new company.",
+            exVi: "Họ đã thành lập một công ty mới."
+        }, {
+            word: "Economical",
+            pos: "adj",
+            ipa: "/ˌiː.kəˈnɒm.ɪ.kəl/",
+            vi: "Tiết kiệm, kinh tế",
+            ex: "This car is very economical.",
+            exVi: "Chiếc xe này rất tiết kiệm."
+        }, {
+            word: "Invent",
+            pos: "v",
+            ipa: "/ɪnˈvent/",
+            vi: "Phát minh, sáng chế",
+            ex: "Edison invented the light bulb.",
+            exVi: "Edison đã phát minh ra bóng đèn."
+        }, {
+            word: "Client",
+            pos: "n",
+            ipa: "/ˈklaɪ.ənt/",
+            vi: "Khách hàng",
+            ex: "We have many international clients.",
+            exVi: "Chúng tôi có nhiều khách hàng quốc tế."
+        }, {
+            word: "A great deal of",
+            pos: "phrase",
+            ipa: "/ə ɡreɪt diːl əv/",
+            vi: "Nhiều, một lượng lớn",
+            ex: "She has a great deal of experience.",
+            exVi: "Cô ấy có nhiều kinh nghiệm."
+        }, {
+            word: "Wealth",
+            pos: "n",
+            ipa: "/welθ/",
+            vi: "Sự giàu có, của cải",
+            ex: "Wealth doesn't always bring happiness.",
+            exVi: "Sự giàu có không phải lúc nào cũng mang lại hạnh phúc."
+        }];
+
+        let i = 0;
+        let flipped = false;
+
+        const card = document.getElementById('card');
+        const dotsEl = document.getElementById('dots');
+
+        data.forEach((_, idx) => {
+            const d = document.createElement('div');
+            d.className = 'dot' + (idx === 0 ? ' active' : '');
+            d.addEventListener('click', () => { i = idx;
+                flipped = false;
+                render(); });
+            dotsEl.appendChild(d);
+        });
+
+        function render() {
+            const item = data[i];
+            document.getElementById('idxFront').textContent = (i + 1).toString().padStart(2, '0') + ' / ' + data.length;
+            document.getElementById('idxBack').textContent = (i + 1).toString().padStart(2, '0') + ' / ' + data.length;
+            document.getElementById('posFront').textContent = item.pos;
+            document.getElementById('posBack').textContent = item.pos;
+            document.getElementById('wordFront').textContent = item.word;
+            document.getElementById('ipaFront').textContent = item.ipa;
+            document.getElementById('wordBack').textContent = item.word + '  ' + item.ipa;
+            document.getElementById('meaningBack').textContent = item.vi;
+            document.getElementById('exampleBack').textContent = item.ex;
+            document.getElementById('exampleViBack').textContent = item.exVi;
+            document.getElementById('progress').textContent = (i + 1) + ' / ' + data.length;
+            card.classList.toggle('flipped', flipped);
+
+            [...dotsEl.children].forEach((d, idx) => d.classList.toggle('active', idx === i));
+        }
+
+        card.addEventListener('click', () => { flipped = !flipped;
+            card.classList.toggle('flipped', flipped); });
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            i = (i + 1) % data.length;
+            flipped = false;
+            render();
+        });
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            i = (i - 1 + data.length) % data.length;
+            flipped = false;
+            render();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') document.getElementById('nextBtn').click();
+            if (e.key === 'ArrowLeft') document.getElementById('prevBtn').click();
+            if (e.key === ' ') { e.preventDefault();
+                card.click(); }
+        });
+
+        render();
+    </script>
+</body>
+</html>
